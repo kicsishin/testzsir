@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Testzsír napló</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6f8b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#eef1f4;--surface:#ffffff;--ink:#16212b;--muted:#5d6b78;--line:#d3dae0;
+  --accent:#1f6f8b;--accent-ink:#ffffff;--tape:#f2c230;--err:#b3261e;--soft:#dcebf1;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10171d;--surface:#18222b;--ink:#e6edf2;--muted:#9aa8b4;--line:#2c3945;
+    --accent:#5fb3cf;--accent-ink:#0b1318;--err:#ff8a80;--soft:#1f3340;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10171d;--surface:#18222b;--ink:#e6edf2;--muted:#9aa8b4;--line:#2c3945;
+  --accent:#5fb3cf;--accent-ink:#0b1318;--err:#ff8a80;--soft:#1f3340;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:1rem 1rem 2.5rem}
+h1{font-size:1.5rem;line-height:1.15;margin:.25rem 0 .75rem;letter-spacing:-.01em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;background:var(--surface);border:1px solid var(--line);padding:.25rem;border-radius:12px;margin-bottom:1rem}
+.tabs button,.seg button{font:inherit;font-weight:600;padding:.6rem;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;background:var(--bg);padding:.25rem;border-radius:10px;margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+label{display:block;font-size:.9rem;font-weight:600;margin-bottom:.25rem}
+label small{font-weight:400;color:var(--muted)}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:.7rem .75rem;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;min-height:5rem}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hip{display:none}.hip.on{display:block}
+.btn{width:100%;margin-top:.9rem;font:inherit;font-weight:700;padding:.85rem;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.alt2{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--err);border:1px solid var(--err)}
+.err{color:var(--err);margin:.75rem 0 0;min-height:1.2em;font-size:.95rem}
+.ok{color:var(--accent);font-weight:600;margin:.6rem 0 0}
+#out{display:none;margin-top:1rem}#out.on{display:block}
+.big{font-size:3.4rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big span{font-size:1.6rem;font-weight:700}
+.cat{font-weight:700;margin:.4rem 0 1rem}
+.ruler{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;margin:1.4rem 0 .35rem}
+.ruler i{display:block;height:100%}
+.mark{position:absolute;top:-8px;width:4px;height:30px;margin-left:-2px;background:var(--tape);border:1px solid var(--ink);border-radius:2px}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.alt{border-top:1px solid var(--line);margin-top:1rem;padding-top:.75rem;color:var(--muted);font-size:.95rem}
+.alt b{color:var(--ink)}
+.note{color:var(--muted);font-size:.85rem;margin-top:1rem}
+.hidden{display:none}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.cal-head strong{font-size:1.1rem}
+.nav{font:inherit;font-size:1.2rem;width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow span{text-align:center;font-size:.75rem;color:var(--muted);padding-bottom:.25rem}
+.day{position:relative;min-height:3.5rem;padding:.25rem .1rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.day.blank{visibility:hidden;border:0}
+.day .dn{font-size:.8rem;color:var(--muted)}
+.day .v{font-size:.78rem;font-weight:700;margin-top:.15rem}
+.day.has{background:var(--soft)}
+.day.today{outline:2px solid var(--accent);outline-offset:-1px}
+.day .dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--tape);border:1px solid var(--ink)}
+.sum{margin-top:.9rem;color:var(--muted);font-size:.95rem}
+.sum b{color:var(--ink)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.card{width:100%;max-width:30rem;max-height:92%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+.card h2{font-size:1.15rem;margin:0 0 .75rem}
+.photo{margin-top:.5rem;text-align:center}
+.photo img{max-width:100%;max-height:40vh;border-radius:10px;object-fit:contain}
+.meas{color:var(--muted);font-size:.9rem;margin:.5rem 0 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.f{margin-top:.8rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Testzsír-kalkulátor</h1>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="t1" aria-selected="true">Kalkulátor</button>
+    <button type="button" role="tab" id="t2" aria-selected="false">Napló</button>
+  </div>
+
+  <div id="v1">
+    <section class="panel" aria-label="Adatok">
+      <div class="seg" role="group" aria-label="Nem">
+        <button type="button" id="bm" aria-pressed="true">Férfi</button>
+        <button type="button" id="bf" aria-pressed="false">Nő</button>
+      </div>
+      <div class="grid">
+        <div><label for="h">Magasság <small>cm</small></label><input id="h" inputmode="decimal" autocomplete="off" placeholder="169"></div>
+        <div><label for="n">Nyak <small>cm</small></label><input id="n" inputmode="decimal" autocomplete="off" placeholder="41"></div>
+        <div><label for="w">Derék <small>cm</small></label><input id="w" inputmode="decimal" autocomplete="off" placeholder="90"></div>
+        <div class="hip" id="hipbox"><label for="p">Csípő <small>cm</small></label><input id="p" inputmode="decimal" autocomplete="off" placeholder="98"></div>
+        <div><label for="k">Testsúly <small>kg, nem kötelező</small></label><input id="k" inputmode="decimal" autocomplete="off" placeholder="73"></div>
+        <div><label for="a">Életkor <small>nem kötelező</small></label><input id="a" inputmode="numeric" autocomplete="off" placeholder="24"></div>
+      </div>
+      <button class="btn" id="go" type="button">Számolás</button>
+      <p class="err" id="err" role="alert"></p>
+    </section>
+    <section class="panel" id="out" aria-live="polite">
+      <div class="big"><span id="r">0</span><span>%</span></div>
+      <div class="cat" id="cat"></div>
+      <div class="ruler" id="ruler"></div>
+      <div class="scale"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%</span></div>
+      <div class="alt" id="alt"></div>
+      <button class="btn" id="savetoday" type="button">Mentés mára a naplóba</button>
+      <p class="ok" id="saved" role="status"></p>
+      <p class="note">US Navy módszer, hibahatár kb. ±3–5%. Orvosi mérést nem helyettesít. A változás követéséhez mindig ugyanúgy, reggel, étkezés előtt mérj.</p>
+    </section>
+  </div>
+
+  <div id="v2" class="hidden">
+    <section class="panel" aria-label="Naptár">
+      <div class="cal-head">
+        <button class="nav" id="prev" type="button" aria-label="Előző hónap">‹</button>
+        <strong id="mlabel"></strong>
+        <button class="nav" id="next" type="button" aria-label="Következő hónap">›</button>
+      </div>
+      <div class="dow"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div>
+      <div class="days" id="days"></div>
+      <div class="sum" id="sum"></div>
+      <p class="note" id="storenote">Az adatok és a fotók csak ezen az eszközön, ebben a böngészőben tárolódnak, máshova nem kerülnek fel. Ha törlöd a böngészőadatokat, elvesznek.</p>
+    </section>
+  </div>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="st" tabindex="-1" id="card">
+    <h2 id="st"></h2>
+    <label for="ebf">Testzsír <small>%</small></label>
+    <input id="ebf" inputmode="decimal" autocomplete="off" placeholder="19,5">
+    <p class="meas" id="meas"></p>
+    <div class="f"><label for="enote">Megjegyzés</label><textarea id="enote" placeholder="Pl. edzés után, éhgyomorra, közérzet"></textarea></div>
+    <div class="f">
+      <label for="efile">Fotó az alakomról</label>
+      <input id="efile" type="file" accept="image/*">
+      <div class="photo" id="pbox"></div>
+    </div>
+    <button class="btn" id="esave" type="button">Mentés</button>
+    <div class="row">
+      <button class="btn alt2" id="eclose" type="button">Bezár</button>
+      <button class="btn danger" id="edel" type="button">Nap törlése</button>
+    </div>
+    <p class="err" id="eerr" role="alert"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var fmt=function(x){return x.toFixed(1).replace(".",",")};
+  var pad=function(n){return (n<10?"0":"")+n};
+  var ymd=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+  var pretty=function(s){var p=s.split("-");return p[0]+". "+p[1]+". "+p[2]+"."};
+  var MONTHS=["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+
+  /* ---------- tárolás (IndexedDB, tartalék: memória) ---------- */
+  var idb=null,data={};
+  function openDB(){return new Promise(function(res){
+    try{var r=indexedDB.open("testzsir-naplo",1);
+      r.onupgradeneeded=function(){r.result.createObjectStore("e",{keyPath:"date"})};
+      r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)};
+    }catch(e){res(null)}
+  })}
+  function loadAll(){return new Promise(function(res){
+    if(!idb)return res([]);
+    try{var q=idb.transaction("e").objectStore("e").getAll();
+      q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])};
+    }catch(e){res([])}
+  })}
+  function put(o){data[o.date]=o;return new Promise(function(res){
+    if(!idb)return res();
+    try{var t=idb.transaction("e","readwrite");t.objectStore("e").put(o);t.oncomplete=res;t.onerror=res;}catch(e){res()}
+  })}
+  function del(d){delete data[d];return new Promise(function(res){
+    if(!idb)return res();
+    try{var t=idb.transaction("e","readwrite");t.objectStore("e").delete(d);t.oncomplete=res;t.onerror=res;}catch(e){res()}
+  })}
+
+  /* ---------- fülek ---------- */
+  function tab(n){
+    $("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);
+    $("v1").className=n===1?"":"hidden";$("v2").className=n===2?"":"hidden";
+    if(n===2)renderCal();
+  }
+  $("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+
+  /* ---------- kalkulátor ---------- */
+  var male=true,last=null;
+  var CATS={m:[[6,"Alapvető zsír"],[14,"Sportoló"],[18,"Fitt"],[25,"Átlagos"],[40,"Magas"]],
+            f:[[14,"Alapvető zsír"],[21,"Sportoló"],[25,"Fitt"],[32,"Átlagos"],[40,"Magas"]]};
+  var SHADES=["#6fb8a8","#4f9bb5","#3a7fa8","#8a7fb0","#b36a7e"];
+  function setSex(m){male=m;$("bm").setAttribute("aria-pressed",m);$("bf").setAttribute("aria-pressed",!m);
+    $("hipbox").className="hip"+(m?"":" on");$("out").className="panel";$("err").textContent="";}
+  $("bm").onclick=function(){setSex(true)};$("bf").onclick=function(){setSex(false)};
+  function num(id){var v=parseFloat($(id).value.replace(",","."));return isFinite(v)?v:NaN}
+  function fail(m){$("err").textContent=m;$("out").className="panel"}
+
+  $("go").onclick=function(){
+    $("err").textContent="";$("saved").textContent="";
+    var h=num("h"),n=num("n"),w=num("w"),p=num("p"),k=num("k"),a=num("a");
+    if(isNaN(h)||isNaN(n)||isNaN(w)||(!male&&isNaN(p)))
+      return fail("Add meg a magasságot, a nyak- és a derékkörfogatot"+(male?"":", valamint a csípőt")+".");
+    var bf;
+    if(male){
+      if(w<=n)return fail("A derékkörfogatnak nagyobbnak kell lennie a nyakénál. Ellenőrizd a méréseket.");
+      bf=495/(1.0324-0.19077*Math.log10(w-n)+0.15456*Math.log10(h))-450;
+    }else{
+      if(w+p<=n)return fail("A derék és a csípő összegének nagyobbnak kell lennie a nyakkörfogatnál.");
+      bf=495/(1.29579-0.35004*Math.log10(w+p-n)+0.22100*Math.log10(h))-450;
+    }
+    if(!isFinite(bf)||bf<2||bf>60)return fail("Az eredmény nem reális. Mérd meg újra a körfogatokat.");
+    var list=CATS[male?"m":"f"],name=list[list.length-1][1];
+    for(var i=0;i<list.length;i++){if(bf<list[i][0]){name=list[i][1];break}}
+    $("r").textContent=fmt(bf);$("cat").textContent=name;
+    var html="",prev=0;
+    for(var j=0;j<list.length;j++){html+='<i style="width:'+((list[j][0]-prev)/40*100)+'%;background:'+SHADES[j]+'"></i>';prev=list[j][0]}
+    html+='<div class="mark" style="left:'+(Math.min(bf,40)/40*100)+'%"></div>';
+    $("ruler").innerHTML=html;
+    var alt="";
+    if(!isNaN(k)&&!isNaN(a)){
+      var bmi=k/Math.pow(h/100,2),d=1.2*bmi+0.23*a-10.8*(male?1:0)-5.4;
+      alt='BMI: <b>'+fmt(bmi)+'</b>. BMI-alapú becslés (Deurenberg): <b>'+fmt(d)+'%</b>. Ez izmos embernél túlbecsül, ezért csak ellenőrzésnek jó.';
+    }
+    $("alt").innerHTML=alt;$("alt").style.display=alt?"block":"none";
+    last={bf:Math.round(bf*10)/10,h:h,n:n,w:w,p:isNaN(p)?null:p,k:isNaN(k)?null:k};
+    $("out").className="panel on";
+    $("out").scrollIntoView({behavior:"smooth",block:"nearest"});
+  };
+  $("savetoday").onclick=function(){
+    if(!last)return;
+    var d=ymd(new Date()),old=data[d]||{};
+    var o={date:d,bf:last.bf,h:last.h,n:last.n,w:last.w,p:last.p,k:last.k,note:old.note||"",photo:old.photo||null};
+    put(o).then(function(){
+      $("saved").textContent="Elmentve mára ("+pretty(d)+"). Megtalálod a Napló fülön.";
+      view=new Date();
+    });
+  };
+
+  /* ---------- naptár ---------- */
+  var view=new Date();
+  function renderCal(){
+    var y=view.getFullYear(),m=view.getMonth();
+    $("mlabel").textContent=y+". "+MONTHS[m];
+    var first=(new Date(y,m,1).getDay()+6)%7,count=new Date(y,m+1,0).getDate(),today=ymd(new Date()),h="";
+    for(var i=0;i<first;i++)h+='<div class="day blank"></div>';
+    for(var d=1;d<=count;d++){
+      var key=y+"-"+pad(m+1)+"-"+pad(d),e=data[key],cls="day"+(e?" has":"")+(key===today?" today":"");
+      h+='<button type="button" class="'+cls+'" data-d="'+key+'"><span class="dn">'+d+'</span>'+
+         (e&&typeof e.bf==="number"?'<span class="v">'+fmt(e.bf)+'</span>':'')+
+         (e&&(e.photo||e.note)?'<i class="dot"></i>':'')+'</button>';
+    }
+    $("days").innerHTML=h;
+    var arr=Object.keys(data).filter(function(k){return typeof data[k].bf==="number"}).sort();
+    var s="Még nincs mentett mérés. Számolj, majd mentsd el, vagy koppints egy napra.";
+    if(arr.length){
+      var l=data[arr[arr.length-1]];s="Utolsó mérés: <b>"+fmt(l.bf)+"%</b> ("+pretty(l.date)+")";
+      if(arr.length>1){var df=l.bf-data[arr[arr.length-2]].bf;s+=", az előzőhöz képest <b>"+(df>0?"+":df<0?"−":"")+fmt(Math.abs(df))+" pont</b>";}
+      s+=".";
+    }
+    $("sum").innerHTML=s;
+  }
+  $("prev").onclick=function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCal()};
+  $("next").onclick=function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCal()};
+  $("days").onclick=function(ev){var b=ev.target.closest(".day[data-d]");if(b)openDay(b.getAttribute("data-d"))};
+
+  /* ---------- napi ablak ---------- */
+  var cur=null,confirmDel=false;
+  function showPhoto(){
+    var box=$("pbox");box.textContent="";
+    if(cur.photo){
+      var im=document.createElement("img");im.src=cur.photo;im.alt="Fotó "+pretty(cur.date);box.appendChild(im);
+      var b=document.createElement("button");b.type="button";b.className="btn danger";b.textContent="Fotó eltávolítása";
+      b.onclick=function(){cur.photo=null;showPhoto()};box.appendChild(b);
+    }
+  }
+  function openDay(d){
+    var e=data[d]||{};cur={date:d,photo:e.photo||null,old:e};confirmDel=false;
+    $("st").textContent=pretty(d);
+    $("ebf").value=typeof e.bf==="number"?String(e.bf).replace(".",","):"";
+    $("enote").value=e.note||"";$("efile").value="";$("eerr").textContent="";
+    $("edel").textContent="Nap törlése";$("edel").style.display=data[d]?"":"none";
+    var ms=[];
+    if(e.h)ms.push("magasság "+e.h+" cm");if(e.n)ms.push("nyak "+e.n+" cm");if(e.w)ms.push("derék "+e.w+" cm");
+    if(e.p)ms.push("csípő "+e.p+" cm");if(e.k)ms.push("súly "+e.k+" kg");
+    $("meas",0);$("meas").textContent=ms.length?"Mért adatok: "+ms.join(", ")+".":"";
+    showPhoto();$("sheet").hidden=false;$("card").focus();
+  }
+  function closeDay(){$("sheet").hidden=true;cur=null}
+  $("eclose").onclick=closeDay;
+  $("sheet").onclick=function(ev){if(ev.target===$("sheet"))closeDay()};
+  document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&!$("sheet").hidden)closeDay()});
+
+  $("efile").onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");
+        c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        cur.photo=c.toDataURL("image/jpeg",0.82);showPhoto();
+      };
+      im.onerror=function(){$("eerr").textContent="Ezt a képet nem sikerült beolvasni."};
+      im.src=fr.result;
+    };
+    fr.onerror=function(){$("eerr").textContent="A fájl nem olvasható."};
+    fr.readAsDataURL(f);
+  };
+  $("esave").onclick=function(){
+    var raw=$("ebf").value.trim().replace(",","."),bf=raw===""?null:parseFloat(raw);
+    if(raw!==""&&(!isFinite(bf)||bf<2||bf>60)){$("eerr").textContent="A testzsír 2 és 60 % közé essen.";return}
+    var note=$("enote").value.trim();
+    if(bf===null&&!note&&!cur.photo){del(cur.date).then(function(){closeDay();renderCal()});return}
+    var o={};for(var k in cur.old)o[k]=cur.old[k];
+    o.date=cur.date;o.bf=bf;o.note=note;o.photo=cur.photo;
+    put(o).then(function(){closeDay();renderCal()});
+  };
+  $("edel").onclick=function(){
+    if(!confirmDel){confirmDel=true;this.textContent="Biztosan törlöd?";return}
+    del(cur.date).then(function(){closeDay();renderCal()});
+  };
+
+  openDB().then(function(d){
+    idb=d;
+    if(!idb)$("storenote").textContent="A böngésző nem engedi a tartós mentést, ezért az adatok csak az oldal bezárásáig maradnak meg.";
+    return loadAll();
+  }).then(function(rows){
+    rows.forEach(function(r){data[r.date]=r});renderCal();
+  });
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
